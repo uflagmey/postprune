@@ -165,7 +165,7 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		$day = function ($days) {
 			return gmdate('Y-m-d', $this->now - $days * fixtures::DAY);
 		};
-		$this->assertSame('UFLAGMEY_PP_PREVIEW_RESULT|2|2|' . $day(4) . '|' . $day(3) . '|0<br>UFLAGMEY_PP_PREVIEW_RULE|UFLAGMEY_PP_SAVED_KEEP_COUNT|2, UFLAGMEY_PP_SAVED_KEEP_AGE|1', $data['UFLAGMEY_PP_PREVIEW_RESULT'],
+		$this->assertSame(self::v3(2, 1) . 'UFLAGMEY_PP_PREVIEW_RESULT|2|2|' . $day(4) . '|' . $day(3) . '|0', $data['UFLAGMEY_PP_PREVIEW_RESULT'],
 			'posts 102 and 103 (keep the newest 2 besides the start post); the GET value keep_count=1 does not count');
 		$this->assertSame([[false, true], [false, true]], $this->date_calls, 'board/user date format with time, never "Today"');
 		$this->assertSame([], $this->logs, 'no log entry');
@@ -267,8 +267,8 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		$day = function ($days) {
 			return gmdate('Y-m-d', $this->now - $days * fixtures::DAY);
 		};
-		$this->assertSame('UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|3|3|' . $day(4) . '|' . $day(2) . '|0<br>UFLAGMEY_PP_PREVIEW_RULE|UFLAGMEY_PP_SAVED_KEEP_COUNT|1, UFLAGMEY_PP_SAVED_KEEP_AGE|1', $result,
-			'keep the newest 1 besides the start post: posts 102, 103, 104; the rule line names both conditions');
+		$this->assertSame(self::v3(1, 1) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|3|3|' . $day(4) . '|' . $day(2) . '|0', $result,
+			'keep the newest 1 besides the start post: posts 102, 103, 104; the sentences name both conditions');
 		$this->assertSame([], $this->logs, 'no log entry');
 		$this->assertCount(5, fixtures::post_ids($this->db));
 		$this->assertSame('0,1,1,2', implode(',', $this->db->sql_fetchrow($this->db->sql_query('SELECT uflagmey_pp_mode, uflagmey_pp_scope, uflagmey_pp_rule, uflagmey_pp_keep_count FROM phpbb_forums WHERE forum_id = 3'))),
@@ -279,7 +279,7 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 	{
 		$stored = ['uflagmey_pp_scope' => '1', 'uflagmey_pp_rule' => '1', 'uflagmey_pp_days' => '1', 'uflagmey_pp_keep_count' => '2', 'uflagmey_pp_keep_first' => '1', 'uflagmey_pp_skip_sticky' => '1'];
 		$full = $this->form_preview($stored);
-		$this->assertStringStartsWith('UFLAGMEY_PP_PREVIEW_RESULT|2|2|', $full, 'same count as the stored settings, no marker');
+		$this->assertStringStartsWith(self::v3(2, 1) . 'UFLAGMEY_PP_PREVIEW_RESULT|2|2|', $full, 'same count as the stored settings, no marker');
 
 		$this->assertSame($full, $this->form_preview(['uflagmey_pp_keep_count' => '2']), 'fields missing from the POST keep the stored value');
 		$this->assertSame($full, $this->form_preview(['uflagmey_pp_mode' => '2', 'uflagmey_pp_count_sync' => '1'] + $stored), 'mode and post counts do not count');
@@ -290,8 +290,59 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		// keep the newest 2 besides the start post (104, 105); of 102 (4 d) and 103 (3 d) only 102 is older than 3 days
 		$result = $this->form_preview(['uflagmey_pp_days' => '3']);
 		$day4 = gmdate('Y-m-d', $this->now - 4 * fixtures::DAY);
-		$this->assertSame('UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|1|1|' . $day4 . '|' . $day4 . '|0<br>UFLAGMEY_PP_PREVIEW_RULE|UFLAGMEY_PP_SAVED_KEEP_COUNT|2, UFLAGMEY_PP_SAVED_KEEP_AGE|3', $result);
-		$this->assertStringStartsWith('UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|0|0|', $this->form_preview(['uflagmey_pp_days' => '4']), '102 is exactly 4 days old: not older');
+		$this->assertSame(self::v3(2, 3) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|1|1|' . $day4 . '|' . $day4 . '|0', $result);
+		$this->assertStringStartsWith(self::v3(2, 4) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|0|0|', $this->form_preview(['uflagmey_pp_days' => '4']), '102 is exactly 4 days old: not older');
+	}
+
+	/**
+	 * rc2 (U-04): the sentences of variant 3 for the fixture forum (1 marked topic, keep first post), then a line break.
+	 */
+	protected static function v3($keep, $days)
+	{
+		return "UFLAGMEY_PP_SENTENCE_MARKED|1 UFLAGMEY_PP_SENTENCE_KEEP|$keep UFLAGMEY_PP_SENTENCE_KEEP_AGE|$days UFLAGMEY_PP_SENTENCE_KEEP_FIRST_EXTRA<br>";
+	}
+
+	public function test_sentences_per_variant_from_the_values_counted_with()
+	{
+		$this->assertStringStartsWith('UFLAGMEY_PP_SENTENCE_FORUM UFLAGMEY_PP_SENTENCE_AGE|2 UFLAGMEY_PP_SENTENCE_KEEP_FIRST UFLAGMEY_PP_SENTENCE_SKIP_STICKY<br>',
+			$this->form_preview(['uflagmey_pp_variant' => '1', 'uflagmey_pp_days' => '2']));
+		$this->assertStringStartsWith('UFLAGMEY_PP_SENTENCE_FORUM UFLAGMEY_PP_SENTENCE_AGE|2 UFLAGMEY_PP_SENTENCE_KEEP_FIRST_NO UFLAGMEY_PP_SENTENCE_SKIP_STICKY_NO<br>',
+			$this->form_preview(['uflagmey_pp_variant' => '1', 'uflagmey_pp_days' => '2', 'uflagmey_pp_keep_first' => '0', 'uflagmey_pp_skip_sticky' => '0']));
+		$this->assertStringStartsWith('UFLAGMEY_PP_SENTENCE_MARKED|1 UFLAGMEY_PP_SENTENCE_AGE|30 UFLAGMEY_PP_SENTENCE_KEEP_FIRST<br>',
+			$this->form_preview(['uflagmey_pp_variant' => '2', 'uflagmey_pp_days' => '30', 'uflagmey_pp_skip_sticky' => '0']), 'variant 2: no sentence on stickies');
+		$this->assertStringStartsWith('UFLAGMEY_PP_SENTENCE_MARKED|1 UFLAGMEY_PP_SENTENCE_KEEP|5 UFLAGMEY_PP_SENTENCE_KEEP_AGE|1 UFLAGMEY_PP_SENTENCE_KEEP_FIRST_NO<br>',
+			$this->form_preview(['uflagmey_pp_variant' => '3', 'uflagmey_pp_keep_count' => '5', 'uflagmey_pp_keep_first' => '0']));
+		$this->assertStringNotContainsString('UFLAGMEY_PP_PREVIEW_RULE', $this->form_preview(['uflagmey_pp_variant' => '3']));
+	}
+
+	public function test_no_marked_topic_says_nothing_is_deleted_and_nothing_else()
+	{
+		$listener = $this->listener(['uflagmey_pp_preview' => 1, 'hash' => generate_link_hash('uflagmey_pp_preview.3')]);
+		$this->db->sql_query('UPDATE phpbb_topics SET uflagmey_pp_marked = 0');
+		$data = $this->edit_form($listener);
+		$this->assertSame('UFLAGMEY_PP_SENTENCE_MARKED|0 UFLAGMEY_PP_SENTENCE_NOTHING', $data['UFLAGMEY_PP_PREVIEW_RESULT'], 'stored variant 3');
+
+		$this->assertSame('UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_SENTENCE_MARKED|0 UFLAGMEY_PP_SENTENCE_NOTHING',
+			$this->form_preview_unmarked(['uflagmey_pp_variant' => '2']), 'variant 2 from the form');
+	}
+
+	/**
+	 * form_preview() with no topic marked.
+	 */
+	protected function form_preview_unmarked(array $post)
+	{
+		$hash = generate_link_hash('uflagmey_pp_preview.3');
+		$listener = $this->listener(['uflagmey_pp_preview' => 1, 'hash' => $hash], true, 3, ['uflagmey_pp_preview' => 1, 'uflagmey_pp_form' => 1] + $post);
+		$this->db->sql_query('UPDATE phpbb_topics SET uflagmey_pp_marked = 0');
+
+		return $this->edit_form($listener)['UFLAGMEY_PP_PREVIEW_RESULT'];
+	}
+
+	public function test_stored_whole_forum_with_count_has_no_sentence()
+	{
+		$listener = $this->listener(['uflagmey_pp_preview' => 1, 'hash' => generate_link_hash('uflagmey_pp_preview.3')]);
+		$this->db->sql_query('UPDATE phpbb_forums SET uflagmey_pp_scope = 0 WHERE forum_id = 3');
+		$this->assertStringStartsWith('UFLAGMEY_PP_PREVIEW_RESULT|0', $this->edit_form($listener)['UFLAGMEY_PP_PREVIEW_RESULT']);
 	}
 
 	public function test_invalid_form_values_give_the_errors_of_saving_and_no_count()

@@ -526,10 +526,11 @@ class listener implements EventSubscriberInterface
 	}
 
 	/**
-	 * Result of the preview, shown right below the "Saved for …" line (which names the
-	 * settings): "→ n posts would be deleted (oldest: <date>, newest to be deleted: <date>)",
-	 * dates in the board/user date format with time. Rule "count": a last line names
-	 * the rule counted with, both conditions (rc1: X and the minimum age).
+	 * Result of the preview: first the rule counted with in plain sentences (rc2 U-04,
+	 * see sentences()), then on a new line "→ n posts would be deleted (oldest: <date>,
+	 * newest to be deleted: <date>)", dates in the board/user date format with time.
+	 * No topic marked (scope "marked topics only"): only "No topics are marked. Nothing
+	 * is deleted." without the count line.
 	 *
 	 * @param int		$forum_id
 	 * @param array	$form		Values from the form, already checked (see form_preview_text()); empty: stored settings
@@ -554,6 +555,13 @@ class listener implements EventSubscriberInterface
 			return $this->language->lang('UFLAGMEY_PP_PREVIEW_DOUBT');
 		}
 
+		$sentences = $this->sentences($result['forum'], $result['topics']);
+		if ($result['topics'] === 0)
+		{
+			$text = $sentences;
+			return $unsaved ? $this->language->lang('UFLAGMEY_PP_PREVIEW_UNSAVED', $text) : $text;
+		}
+
 		$sep = $this->language->lang('UFLAGMEY_PP_THOUSANDS_SEP');
 
 		$text = $this->language->lang($result['softdeleted'] ? 'UFLAGMEY_PP_PREVIEW_RESULT_SOFT' : 'UFLAGMEY_PP_PREVIEW_RESULT', $result['num'],
@@ -565,12 +573,60 @@ class listener implements EventSubscriberInterface
 		{
 			$text = $this->language->lang('UFLAGMEY_PP_PREVIEW_UNSAVED', $text);
 		}
-		if ($this->query_builder->rule($result['forum']) === query_builder::RULE_COUNT)
+
+		return ($sentences === '') ? $text : $sentences . '<br>' . $text;
+	}
+
+	/**
+	 * The rule counted with in plain words (rc2 U-04): a row of complete sentences,
+	 * each one language key with at most one number, built from the same values the
+	 * count used. Variant 1: forum, age, first post, stickies; variant 2: marked
+	 * topics, age, first post; variant 3: marked topics, keep, minimum age, first
+	 * post. No topic marked: "No topics are marked. Nothing is deleted." only.
+	 * Stored "whole forum + count" (no variant): no sentence.
+	 *
+	 * @param array		$forum	Settings row (stored, or overlaid with the form)
+	 * @param int|null	$topics	Number of marked topics, null for scope "whole forum"
+	 * @return string
+	 */
+	protected function sentences(array $forum, $topics)
+	{
+		$variant = settings::variant($forum);
+		if (!$variant)
 		{
-			$text .= '<br>' . $this->language->lang('UFLAGMEY_PP_PREVIEW_RULE', $this->count_rule_text($result['forum']));
+			return '';
 		}
 
-		return $text;
+		if ($variant !== 1 && !$topics)
+		{
+			$keys = [['UFLAGMEY_PP_SENTENCE_MARKED', 0], ['UFLAGMEY_PP_SENTENCE_NOTHING']];
+		}
+		else
+		{
+			$days = $this->query_builder->days($forum);
+			$no_first = empty($forum['uflagmey_pp_keep_first']);
+			$keys = [($variant === 1) ? ['UFLAGMEY_PP_SENTENCE_FORUM'] : ['UFLAGMEY_PP_SENTENCE_MARKED', (int) $topics]];
+			if ($variant === 3)
+			{
+				$keys[] = ['UFLAGMEY_PP_SENTENCE_KEEP', $this->query_builder->keep_count($forum)];
+				$keys[] = ['UFLAGMEY_PP_SENTENCE_KEEP_AGE', $days];
+				$keys[] = [$no_first ? 'UFLAGMEY_PP_SENTENCE_KEEP_FIRST_NO' : 'UFLAGMEY_PP_SENTENCE_KEEP_FIRST_EXTRA'];
+			}
+			else
+			{
+				$keys[] = ['UFLAGMEY_PP_SENTENCE_AGE', $days];
+				$keys[] = [$no_first ? 'UFLAGMEY_PP_SENTENCE_KEEP_FIRST_NO' : 'UFLAGMEY_PP_SENTENCE_KEEP_FIRST'];
+			}
+			if ($variant === 1)
+			{
+				$keys[] = [empty($forum['uflagmey_pp_skip_sticky']) ? 'UFLAGMEY_PP_SENTENCE_SKIP_STICKY_NO' : 'UFLAGMEY_PP_SENTENCE_SKIP_STICKY'];
+			}
+		}
+
+		$language = $this->language;
+		return implode(' ', array_map(function ($key) use ($language) {
+			return call_user_func_array([$language, 'lang'], $key);
+		}, $keys));
 	}
 
 	/**
