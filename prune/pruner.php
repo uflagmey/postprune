@@ -334,7 +334,7 @@ class pruner
 	}
 
 	/**
-	 * ACP preview ("calculate dry run now"): what a dry run of this forum would
+	 * ACP preview ("Calculate preview"): what a dry run of this forum would
 	 * count right now, from the stored settings, optionally overlaid with the
 	 * values in the ACP form, whatever the mode. Read only: no deletion, no log
 	 * entry, no last_run, no cron lock. Same counting as the dry run of run()

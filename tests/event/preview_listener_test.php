@@ -338,11 +338,17 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		return $this->edit_form($listener)['UFLAGMEY_PP_PREVIEW_RESULT'];
 	}
 
-	public function test_stored_whole_forum_with_count_has_no_sentence()
+	public function test_stored_whole_forum_with_count_shows_the_error_of_saving()
 	{
+		$error = '<span class="error" id="uflagmey_pp_preview_error">UFLAGMEY_PP_ERR_RULE_SCOPE</span>';
 		$listener = $this->listener(['uflagmey_pp_preview' => 1, 'hash' => generate_link_hash('uflagmey_pp_preview.3')]);
 		$this->db->sql_query('UPDATE phpbb_forums SET uflagmey_pp_scope = 0 WHERE forum_id = 3');
-		$this->assertStringStartsWith('UFLAGMEY_PP_PREVIEW_RESULT|0', $this->edit_form($listener)['UFLAGMEY_PP_PREVIEW_RESULT']);
+		$this->assertSame($error, $this->edit_form($listener)['UFLAGMEY_PP_PREVIEW_RESULT'], 'stored settings (without JavaScript): no number, no sentence');
+
+		$hash = generate_link_hash('uflagmey_pp_preview.3');
+		$listener = $this->listener(['uflagmey_pp_preview' => 1, 'hash' => $hash], true, 3, ['uflagmey_pp_preview' => 1, 'uflagmey_pp_form' => 1, 'uflagmey_pp_days' => '1']);
+		$this->db->sql_query('UPDATE phpbb_forums SET uflagmey_pp_scope = 0 WHERE forum_id = 3');
+		$this->assertSame($error, $this->edit_form($listener)['UFLAGMEY_PP_PREVIEW_RESULT'], 'form values without a choice (JavaScript, nothing preselected)');
 	}
 
 	public function test_invalid_form_values_give_the_errors_of_saving_and_no_count()

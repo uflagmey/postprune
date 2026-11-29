@@ -512,7 +512,7 @@ class listener implements EventSubscriberInterface
 		$errors = $this->setting_errors($values);
 		if ($errors)
 		{
-			return '<span class="error" id="uflagmey_pp_preview_error">' . implode('<br>', $errors) . '</span>';
+			return $this->preview_errors($errors);
 		}
 
 		$stored = $this->stored_settings($forum_id);
@@ -555,6 +555,14 @@ class listener implements EventSubscriberInterface
 			return $this->language->lang('UFLAGMEY_PP_PREVIEW_DOUBT');
 		}
 
+		// Stored "whole forum + count" (no variant of the form, the cron deletes nothing): the message saving
+		// shows, no number and no sentence (rc2, Uwe 29.11.2026); with the form values it is caught above
+		$errors = $this->setting_errors(array_intersect_key($result['forum'], array_flip(['uflagmey_pp_scope', 'uflagmey_pp_rule'])));
+		if ($errors)
+		{
+			return $this->preview_errors($errors);
+		}
+
 		$sentences = $this->sentences($result['forum'], $result['topics']);
 		if ($result['topics'] === 0)
 		{
@@ -578,12 +586,23 @@ class listener implements EventSubscriberInterface
 	}
 
 	/**
+	 * Error messages instead of a preview result (as saving shows them).
+	 *
+	 * @param string[] $errors
+	 * @return string
+	 */
+	protected function preview_errors(array $errors)
+	{
+		return '<span class="error" id="uflagmey_pp_preview_error">' . implode('<br>', $errors) . '</span>';
+	}
+
+	/**
 	 * The rule counted with in plain words (rc2 U-04): a row of complete sentences,
 	 * each one language key with at most one number, built from the same values the
 	 * count used. Variant 1: forum, age, first post, stickies; variant 2: marked
 	 * topics, age, first post; variant 3: marked topics, keep, minimum age, first
 	 * post. No topic marked: "No topics are marked. Nothing is deleted." only.
-	 * Stored "whole forum + count" (no variant): no sentence.
+	 * "Whole forum + count" (no variant) never gets here (preview_text() shows the error).
 	 *
 	 * @param array		$forum	Settings row (stored, or overlaid with the form)
 	 * @param int|null	$topics	Number of marked topics, null for scope "whole forum"
