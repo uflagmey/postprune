@@ -165,7 +165,7 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		$day = function ($days) {
 			return gmdate('Y-m-d', $this->now - $days * fixtures::DAY);
 		};
-		$this->assertSame(self::v3(2, 1) . 'UFLAGMEY_PP_PREVIEW_RESULT|2|2|' . $day(4) . '|' . $day(3) . '|0', $data['UFLAGMEY_PP_PREVIEW_RESULT'],
+		$this->assertSame(self::v3(2, 1) . 'UFLAGMEY_PP_PREVIEW_RESULT|2|2|' . $day(4) . '|' . $day(3) . '|0' . '<br>UFLAGMEY_PP_SENTENCE_MODE_OFF', $data['UFLAGMEY_PP_PREVIEW_RESULT'],
 			'posts 102 and 103 (keep the newest 2 besides the start post); the GET value keep_count=1 does not count');
 		$this->assertSame([[false, true], [false, true]], $this->date_calls, 'board/user date format with time, never "Today"');
 		$this->assertSame([], $this->logs, 'no log entry');
@@ -267,7 +267,7 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		$day = function ($days) {
 			return gmdate('Y-m-d', $this->now - $days * fixtures::DAY);
 		};
-		$this->assertSame(self::v3(1, 1) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|3|3|' . $day(4) . '|' . $day(2) . '|0', $result,
+		$this->assertSame(self::v3(1, 1) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|3|3|' . $day(4) . '|' . $day(2) . '|0' . '<br>UFLAGMEY_PP_SENTENCE_MODE_OFF', $result,
 			'keep the newest 1 besides the start post: posts 102, 103, 104; the sentences name both conditions');
 		$this->assertSame([], $this->logs, 'no log entry');
 		$this->assertCount(5, fixtures::post_ids($this->db));
@@ -282,7 +282,24 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		$this->assertStringStartsWith(self::v3(2, 1) . 'UFLAGMEY_PP_PREVIEW_RESULT|2|2|', $full, 'same count as the stored settings, no marker');
 
 		$this->assertSame($full, $this->form_preview(['uflagmey_pp_keep_count' => '2']), 'fields missing from the POST keep the stored value');
-		$this->assertSame($full, $this->form_preview(['uflagmey_pp_mode' => '2', 'uflagmey_pp_count_sync' => '1'] + $stored), 'mode and post counts do not count');
+		$this->assertSame($full, $this->form_preview(['uflagmey_pp_count_sync' => '1'] + $stored), 'post counts do not count');
+		$this->assertStringEndsWith('<br>UFLAGMEY_PP_SENTENCE_MODE_OFF', $full, 'stored mode off');
+	}
+
+	/**
+	 * rc2 (U-07 C): the mode in the form says what happens (last line), never changes the number; a mode
+	 * other than the stored one is "not saved yet"; an invalid mode is the error of saving.
+	 */
+	public function test_mode_sentence_from_the_form()
+	{
+		$stored = ['uflagmey_pp_days' => '1', 'uflagmey_pp_keep_count' => '2'];
+		$this->assertStringStartsWith(self::v3(2, 1) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|2|2|', $this->form_preview(['uflagmey_pp_mode' => '1'] + $stored),
+			'only the mode differs: same number, marked not saved');
+		$this->assertStringEndsWith('<br>UFLAGMEY_PP_SENTENCE_MODE_DRYRUN', $this->form_preview(['uflagmey_pp_mode' => '1'] + $stored));
+		$this->assertStringEndsWith('<br>UFLAGMEY_PP_SENTENCE_MODE_ACTIVE|2', $this->form_preview(['uflagmey_pp_mode' => '2'] + $stored), 'active: plural by the number');
+		$this->assertStringEndsWith('<br>UFLAGMEY_PP_SENTENCE_MODE_ACTIVE|1', $this->form_preview(['uflagmey_pp_mode' => '2', 'uflagmey_pp_days' => '3']), 'active: one post');
+		$this->assertStringEndsWith('<br>UFLAGMEY_PP_SENTENCE_MODE_ACTIVE|0', $this->form_preview(['uflagmey_pp_mode' => '2', 'uflagmey_pp_days' => '4']), 'active: nothing to delete');
+		$this->assertSame('<span class="error" id="uflagmey_pp_preview_error">UFLAGMEY_PP_ERR_MODE</span>', $this->form_preview(['uflagmey_pp_mode' => '7']));
 	}
 
 	public function test_form_post_age_is_the_minimum_age_of_rule_count()
@@ -290,7 +307,7 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		// keep the newest 2 besides the start post (104, 105); of 102 (4 d) and 103 (3 d) only 102 is older than 3 days
 		$result = $this->form_preview(['uflagmey_pp_days' => '3']);
 		$day4 = gmdate('Y-m-d', $this->now - 4 * fixtures::DAY);
-		$this->assertSame(self::v3(2, 3) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|1|1|' . $day4 . '|' . $day4 . '|0', $result);
+		$this->assertSame(self::v3(2, 3) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|1|1|' . $day4 . '|' . $day4 . '|0' . '<br>UFLAGMEY_PP_SENTENCE_MODE_OFF', $result);
 		$this->assertStringStartsWith(self::v3(2, 4) . 'UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_PREVIEW_RESULT|0|0|', $this->form_preview(['uflagmey_pp_days' => '4']), '102 is exactly 4 days old: not older');
 	}
 
@@ -320,10 +337,11 @@ class preview_listener_test extends \PHPUnit\Framework\TestCase
 		$listener = $this->listener(['uflagmey_pp_preview' => 1, 'hash' => generate_link_hash('uflagmey_pp_preview.3')]);
 		$this->db->sql_query('UPDATE phpbb_topics SET uflagmey_pp_marked = 0');
 		$data = $this->edit_form($listener);
-		$this->assertSame('UFLAGMEY_PP_SENTENCE_MARKED|0 UFLAGMEY_PP_SENTENCE_NOTHING', $data['UFLAGMEY_PP_PREVIEW_RESULT'], 'stored variant 3');
+		$this->assertSame('UFLAGMEY_PP_SENTENCE_MARKED|0 UFLAGMEY_PP_SENTENCE_NOTHING<br>UFLAGMEY_PP_SENTENCE_MODE_OFF', $data['UFLAGMEY_PP_PREVIEW_RESULT'], 'stored variant 3');
 
-		$this->assertSame('UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_SENTENCE_MARKED|0 UFLAGMEY_PP_SENTENCE_NOTHING',
+		$this->assertSame('UFLAGMEY_PP_PREVIEW_UNSAVED|UFLAGMEY_PP_SENTENCE_MARKED|0 UFLAGMEY_PP_SENTENCE_NOTHING<br>UFLAGMEY_PP_SENTENCE_MODE_OFF',
 			$this->form_preview_unmarked(['uflagmey_pp_variant' => '2']), 'variant 2 from the form');
+		$this->assertStringEndsWith('<br>UFLAGMEY_PP_SENTENCE_MODE_ACTIVE|0', $this->form_preview_unmarked(['uflagmey_pp_mode' => '2']), 'active: nothing to delete');
 	}
 
 	/**

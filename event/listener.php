@@ -508,8 +508,10 @@ class listener implements EventSubscriberInterface
 	{
 		$keys = array_intersect_key($this->settings(), array_flip(settings::PREVIEW_KEYS));
 		$values = $this->posted_settings($keys, $forum_id);
+		// rc2 (U-07 C): the mode in the form says what happens with the result; it never goes into the count
+		$mode = $this->posted_settings(array_intersect_key($this->settings(), ['uflagmey_pp_mode' => 0]), $forum_id);
 
-		$errors = $this->setting_errors($values);
+		$errors = $this->setting_errors($values + $mode);
 		if ($errors)
 		{
 			return $this->preview_errors($errors);
@@ -517,12 +519,12 @@ class listener implements EventSubscriberInterface
 
 		$stored = $this->stored_settings($forum_id);
 		$unsaved = false;
-		foreach ($values as $key => $value)
+		foreach ($values + $mode as $key => $value)
 		{
 			$unsaved = $unsaved || !isset($stored[$key]) || (int) $stored[$key] !== (int) $value;
 		}
 
-		return $this->preview_text($forum_id, $values, $unsaved);
+		return $this->preview_text($forum_id, $values, $unsaved, isset($mode['uflagmey_pp_mode']) ? (int) $mode['uflagmey_pp_mode'] : null);
 	}
 
 	/**
@@ -535,9 +537,10 @@ class listener implements EventSubscriberInterface
 	 * @param int		$forum_id
 	 * @param array	$form		Values from the form, already checked (see form_preview_text()); empty: stored settings
 	 * @param bool		$unsaved	The form values differ from the stored ones
+	 * @param int|null	$mode		Mode from the form; null: the stored mode
 	 * @return string
 	 */
-	protected function preview_text($forum_id, array $form = [], $unsaved = false)
+	protected function preview_text($forum_id, array $form = [], $unsaved = false, $mode = null)
 	{
 		$result = $this->pruner->preview($forum_id, time(), $form);
 		if (!$result)
@@ -564,10 +567,11 @@ class listener implements EventSubscriberInterface
 		}
 
 		$sentences = $this->sentences($result['forum'], $result['topics']);
+		$mode_sentence = '<br>' . $this->mode_sentence(($mode === null) ? (int) $result['forum']['uflagmey_pp_mode'] : $mode, $result['topics'] === 0 ? 0 : (int) $result['num']);
 		if ($result['topics'] === 0)
 		{
 			$text = $sentences;
-			return $unsaved ? $this->language->lang('UFLAGMEY_PP_PREVIEW_UNSAVED', $text) : $text;
+			return ($unsaved ? $this->language->lang('UFLAGMEY_PP_PREVIEW_UNSAVED', $text) : $text) . $mode_sentence;
 		}
 
 		$sep = $this->language->lang('UFLAGMEY_PP_THOUSANDS_SEP');
@@ -582,7 +586,25 @@ class listener implements EventSubscriberInterface
 			$text = $this->language->lang('UFLAGMEY_PP_PREVIEW_UNSAVED', $text);
 		}
 
-		return ($sentences === '') ? $text : $sentences . '<br>' . $text;
+		return (($sentences === '') ? $text : $sentences . '<br>' . $text) . $mode_sentence;
+	}
+
+	/**
+	 * What the mode does with the result (rc2 U-07 C), the last line of the preview: off, dry run (only
+	 * logged) or active (deleted, at most a batch per run, so "starting with the next run" for several).
+	 *
+	 * @param int	$mode
+	 * @param int	$num	Posts the preview counted (0 also for "no topic marked")
+	 * @return string
+	 */
+	protected function mode_sentence($mode, $num)
+	{
+		if ($mode === query_builder::MODE_ACTIVE)
+		{
+			return $this->language->lang('UFLAGMEY_PP_SENTENCE_MODE_ACTIVE', $num);
+		}
+
+		return $this->language->lang($mode === query_builder::MODE_DRYRUN ? 'UFLAGMEY_PP_SENTENCE_MODE_DRYRUN' : 'UFLAGMEY_PP_SENTENCE_MODE_OFF');
 	}
 
 	/**
