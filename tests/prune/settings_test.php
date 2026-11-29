@@ -112,6 +112,17 @@ class settings_test extends \PHPUnit\Framework\TestCase
 		$this->assertSame([], $this->keys(['uflagmey_pp_variant' => 3] + $this->valid()), 'a known variant passed in is no error');
 	}
 
+	public function test_variant_lists_for_the_form()
+	{
+		$this->assertSame([3], settings::applies_to('uflagmey_pp_keep_count'));
+		$this->assertSame([1], settings::applies_to('uflagmey_pp_skip_sticky'));
+		$this->assertSame([1, 2, 3], settings::applies_to('uflagmey_pp_days'));
+		$this->assertSame([1], settings::variants_with('uflagmey_pp_scope', 0));
+		$this->assertSame([2, 3], settings::variants_with('uflagmey_pp_scope', 1));
+		$this->assertSame([1, 2], settings::variants_with('uflagmey_pp_rule', 0));
+		$this->assertSame([3], settings::variants_with('uflagmey_pp_rule', 1));
+	}
+
 	public function test_applies()
 	{
 		$this->assertTrue(settings::applies('uflagmey_pp_keep_count', 3));

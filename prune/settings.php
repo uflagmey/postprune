@@ -128,6 +128,33 @@ class settings
 	}
 
 	/**
+	 * The variants a setting applies to (rc2), for the form's show/hide.
+	 *
+	 * @param string $key
+	 * @return array	List of variants
+	 */
+	public static function applies_to($key)
+	{
+		return array_values(array_filter(array_keys(self::VARIANTS), function ($variant) use ($key) {
+			return self::applies($key, $variant);
+		}));
+	}
+
+	/**
+	 * The variants with a given scope or rule (rc2), for the form's show/hide.
+	 *
+	 * @param string	$key	uflagmey_pp_scope or uflagmey_pp_rule
+	 * @param int		$value
+	 * @return array	List of variants
+	 */
+	public static function variants_with($key, $value)
+	{
+		return array_keys(array_filter(self::VARIANTS, function ($pair) use ($key, $value) {
+			return $pair[$key] === (int) $value;
+		}));
+	}
+
+	/**
 	 * Errors of a set of settings. Only the keys present are checked, so the
 	 * same rules apply to the complete forum data when saving and to the
 	 * preview values (stored settings overlaid with the form).

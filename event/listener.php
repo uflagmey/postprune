@@ -377,8 +377,11 @@ class listener implements EventSubscriberInterface
 			$template_data = array_merge($template_data, [
 				'UFLAGMEY_PP_SCOPE'			=> (int) $data['uflagmey_pp_scope'],
 				'UFLAGMEY_PP_MARKED'		=> $marked,
-				'UFLAGMEY_PP_MARKED_INACTIVE'	=> (count($marked) && (int) $data['uflagmey_pp_scope'] !== query_builder::SCOPE_MARKED)
+				// rc2 (schema 3): the hint is rendered whenever topics are marked; it is hidden unless the scope is
+				// "whole forum", and JavaScript shows it for the variants with that scope
+				'UFLAGMEY_PP_MARKED_INACTIVE'	=> (count($marked) && ($this->keep_count() || (int) $data['uflagmey_pp_scope'] !== query_builder::SCOPE_MARKED))
 					? $this->language->lang('UFLAGMEY_PP_MARKED_INACTIVE', count($marked)) : '',
+				'S_UFLAGMEY_PP_MARKED_INACTIVE_HIDDEN'	=> (int) $data['uflagmey_pp_scope'] === query_builder::SCOPE_MARKED,
 			]);
 		}
 
@@ -411,6 +414,13 @@ class listener implements EventSubscriberInterface
 				'UFLAGMEY_PP_VARIANT'			=> settings::variant($data),
 				'S_UFLAGMEY_PP_VARIANT_INVALID'	=> $stored && settings::variant($stored) === 0,
 				'UFLAGMEY_PP_VARIANTS'			=> array_keys(settings::VARIANTS),
+				// rc2: which variants each part of the form belongs to (data-uflagmey-pp-variants, JavaScript only shows/hides)
+				'UFLAGMEY_PP_FOR_FORUM'			=> implode(' ', settings::variants_with('uflagmey_pp_scope', query_builder::SCOPE_FORUM)),
+				'UFLAGMEY_PP_FOR_MARKED'		=> implode(' ', settings::variants_with('uflagmey_pp_scope', query_builder::SCOPE_MARKED)),
+				'UFLAGMEY_PP_FOR_AGE'			=> implode(' ', settings::variants_with('uflagmey_pp_rule', query_builder::RULE_AGE)),
+				'UFLAGMEY_PP_FOR_COUNT'			=> implode(' ', settings::variants_with('uflagmey_pp_rule', query_builder::RULE_COUNT)),
+				'UFLAGMEY_PP_FOR_KEEP_COUNT'	=> implode(' ', settings::applies_to('uflagmey_pp_keep_count')),
+				'UFLAGMEY_PP_FOR_SKIP_STICKY'	=> implode(' ', settings::applies_to('uflagmey_pp_skip_sticky')),
 				'UFLAGMEY_PP_KEEP_COUNT'		=> (int) $data['uflagmey_pp_keep_count'],
 				'UFLAGMEY_PP_KEEP_COUNT_MIN'	=> query_builder::KEEP_COUNT_MIN,
 				'UFLAGMEY_PP_KEEP_COUNT_MAX'	=> query_builder::KEEP_COUNT_MAX,

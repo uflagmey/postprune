@@ -10,28 +10,13 @@
 			<dd>{{ UFLAGMEY_PP_SAVED }}</dd>
 		</dl>
 		{% endif %}
-		{% if U_UFLAGMEY_PP_PREVIEW %}
-		<dl id="uflagmey_pp_preview">
-			<dt><label>{{ lang('UFLAGMEY_PP_PREVIEW') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_PREVIEW_EXPLAIN') }}</span></dt>
-			<dd><a href="{{ U_UFLAGMEY_PP_PREVIEW }}" class="button2" id="uflagmey_pp_preview_button">{{ lang('UFLAGMEY_PP_PREVIEW_BUTTON') }}</a>
-				<span id="uflagmey_pp_preview_result" style="display: {% if UFLAGMEY_PP_PREVIEW_RESULT %}block{% else %}none{% endif %}; margin-top: 0.8em;"{% if not UFLAGMEY_PP_PREVIEW_RESULT %} hidden{% endif %}>{{ UFLAGMEY_PP_PREVIEW_RESULT }}</span></dd>
-		</dl>
-		{% INCLUDEJS '@uflagmey_postprune/uflagmey_pp_preview.js' %}
-		{% endif %}
-		<dl>
-			<dt><label for="uflagmey_pp_mode">{{ lang('UFLAGMEY_PP_MODE') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_MODE_EXPLAIN') }}</span></dt>
-			<dd><select id="uflagmey_pp_mode" name="uflagmey_pp_mode">
-				<option value="0"{% if UFLAGMEY_PP_MODE == 0 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_MODE_OFF') }}</option>
-				<option value="1"{% if UFLAGMEY_PP_MODE == 1 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_MODE_DRYRUN') }}</option>
-				<option value="2"{% if UFLAGMEY_PP_MODE == 2 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_MODE_ACTIVE') }}</option>
-			</select></dd>
-		</dl>
 		{% if S_UFLAGMEY_PP_KEEP_COUNT %}
+		{# rc2: one choice for scope and rule; data-uflagmey-pp-variants: the variants a part belongs to (uflagmey_pp_form.js only shows/hides) #}
 		<dl id="uflagmey_pp_variant">
-			<dt><label for="uflagmey_pp_variant_{{ UFLAGMEY_PP_VARIANT ?: 1 }}">{{ lang('UFLAGMEY_PP_VARIANT') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_VARIANT_EXPLAIN') }}</span></dt>
+			<dt><label for="uflagmey_pp_variant_{{ UFLAGMEY_PP_VARIANT ?: 1 }}">1. {{ lang('UFLAGMEY_PP_VARIANT') }}</label><br><span>{{ lang('UFLAGMEY_PP_VARIANT_EXPLAIN') }}</span></dt>
 			{% if S_UFLAGMEY_PP_VARIANT_INVALID %}<dd><div class="errorbox" id="uflagmey_pp_variant_invalid"><p>{{ lang('UFLAGMEY_PP_VARIANT_INVALID') }}</p></div></dd>{% endif %}
 			<dd>{% for variant in UFLAGMEY_PP_VARIANTS %}<label><input type="radio" class="radio" name="uflagmey_pp_variant" id="uflagmey_pp_variant_{{ variant }}" value="{{ variant }}"{% if UFLAGMEY_PP_VARIANT == variant %} checked{% endif %}> {{ lang('UFLAGMEY_PP_VARIANT_' ~ variant) }}</label>{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
-			{% if UFLAGMEY_PP_MARKED_INACTIVE %}<dd class="uflagmey-pp-marked-inactive">{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
+			{% if UFLAGMEY_PP_MARKED_INACTIVE %}<dd class="uflagmey-pp-marked-inactive" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_FORUM }}"{% if S_UFLAGMEY_PP_MARKED_INACTIVE_HIDDEN %} hidden{% endif %}>{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
 		</dl>
 		{% elseif S_UFLAGMEY_PP_TOPIC_SCOPE %}
 		<dl>
@@ -42,21 +27,27 @@
 			</select></dd>
 		</dl>
 		{% endif %}
-		{% if S_UFLAGMEY_PP_TOPIC_SCOPE %}
-		<dl id="uflagmey_pp_marked">
-			<dt><label>{{ lang('UFLAGMEY_PP_MARKED_TOPICS') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_MARKED_TOPICS_EXPLAIN') }}</span></dt>
-			{% if UFLAGMEY_PP_MARKED_INACTIVE and not S_UFLAGMEY_PP_KEEP_COUNT %}<dd class="uflagmey-pp-marked-inactive">{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
-			<dd class="uflagmey-pp-marked-list">{% for topic in UFLAGMEY_PP_MARKED %}{% if not loop.first %}<br>{% endif %}{% if topic.S_HIDDEN %}{{ lang('UFLAGMEY_PP_MARKED_TOPIC_ID', topic.ID) }}{% else %}<a href="{{ topic.U_VIEW }}">{{ topic.TITLE }}</a> (ID {{ topic.ID }}){% endif %}{% else %}{{ lang('UFLAGMEY_PP_MARKED_NONE') }}{% endfor %}</dd>
+		{% if S_UFLAGMEY_PP_KEEP_COUNT %}
+		<dl id="uflagmey_pp_days_row">
+			<dt><label for="uflagmey_pp_days"><span class="uflagmey-pp-nojs">{{ lang('UFLAGMEY_PP_DAYS') }}</span><span class="uflagmey-pp-jsonly" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_AGE }}" hidden>{{ lang('UFLAGMEY_PP_DAYS_AGE') }}</span><span class="uflagmey-pp-jsonly" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_COUNT }}" hidden>{{ lang('UFLAGMEY_PP_DAYS_MIN') }}</span>{{ lang('COLON') }}</label><br>
+				<span class="uflagmey-pp-nojs">{{ lang('UFLAGMEY_PP_DAYS_EXPLAIN_NOJS') }}</span><span class="uflagmey-pp-jsonly" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_AGE }}" hidden>{{ lang('UFLAGMEY_PP_DAYS_AGE_EXPLAIN') }}</span><span class="uflagmey-pp-jsonly" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_COUNT }}" hidden>{{ lang('UFLAGMEY_PP_DAYS_MIN_EXPLAIN') }}</span></dt>
+			<dd><input type="number" id="uflagmey_pp_days" name="uflagmey_pp_days" value="{{ UFLAGMEY_PP_DAYS }}" min="1" max="{{ UFLAGMEY_PP_DAYS_MAX }}"> <span class="uflagmey-pp-nojs">{{ lang('DAYS') }}</span><span class="uflagmey-pp-jsonly" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_AGE }}" hidden>{{ lang('UFLAGMEY_PP_DAYS_AGE_UNIT') }}</span><span class="uflagmey-pp-jsonly" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_COUNT }}" hidden>{{ lang('UFLAGMEY_PP_DAYS_MIN_UNIT') }}</span></dd>
+		</dl>
+		<dl id="uflagmey_pp_keep_count_row" data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_KEEP_COUNT }}">
+			<dt><label for="uflagmey_pp_keep_count">{{ lang('UFLAGMEY_PP_KEEP_COUNT') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_KEEP_COUNT_EXPLAIN') }}</span><span class="uflagmey-pp-nojs"> {{ lang('UFLAGMEY_PP_ONLY_VARIANT_3') }}</span></dt>
+			<dd><input type="number" id="uflagmey_pp_keep_count" name="uflagmey_pp_keep_count" value="{{ UFLAGMEY_PP_KEEP_COUNT }}" min="{{ UFLAGMEY_PP_KEEP_COUNT_MIN }}" max="{{ UFLAGMEY_PP_KEEP_COUNT_MAX }}"> {{ lang('POSTS') }}</dd>
+		</dl>
+		{% else %}
+		<dl>
+			<dt><label for="uflagmey_pp_days">{{ lang('UFLAGMEY_PP_DAYS_AGE') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_DAYS_AGE_EXPLAIN') }}</span></dt>
+			<dd><input type="number" id="uflagmey_pp_days" name="uflagmey_pp_days" value="{{ UFLAGMEY_PP_DAYS }}" min="1" max="{{ UFLAGMEY_PP_DAYS_MAX }}"> {{ lang('UFLAGMEY_PP_DAYS_AGE_UNIT') }}</dd>
 		</dl>
 		{% endif %}
-		<dl>
-			<dt><label for="uflagmey_pp_days">{{ lang('UFLAGMEY_PP_DAYS') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_DAYS_EXPLAIN') }}{% if S_UFLAGMEY_PP_KEEP_COUNT %} {{ lang('UFLAGMEY_PP_DAYS_EXPLAIN_COUNT') }}{% endif %}</span></dt>
-			<dd><input type="number" id="uflagmey_pp_days" name="uflagmey_pp_days" value="{{ UFLAGMEY_PP_DAYS }}" min="1" max="{{ UFLAGMEY_PP_DAYS_MAX }}"> {{ lang('DAYS') }}</dd>
-		</dl>
-		{% if S_UFLAGMEY_PP_KEEP_COUNT %}
-		<dl>
-			<dt><label for="uflagmey_pp_keep_count">{{ lang('UFLAGMEY_PP_KEEP_COUNT') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_KEEP_COUNT_EXPLAIN') }} {{ lang('UFLAGMEY_PP_ONLY_RULE_COUNT') }}</span></dt>
-			<dd><input type="number" id="uflagmey_pp_keep_count" name="uflagmey_pp_keep_count" value="{{ UFLAGMEY_PP_KEEP_COUNT }}" min="{{ UFLAGMEY_PP_KEEP_COUNT_MIN }}" max="{{ UFLAGMEY_PP_KEEP_COUNT_MAX }}"> {{ lang('POSTS') }}</dd>
+		{% if S_UFLAGMEY_PP_TOPIC_SCOPE %}
+		<dl id="uflagmey_pp_marked"{% if S_UFLAGMEY_PP_KEEP_COUNT %} data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_MARKED }}"{% endif %}>
+			<dt><label>{{ lang('UFLAGMEY_PP_MARKED_TOPICS') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_MARKED_TOPICS_EXPLAIN') }}</span>{% if S_UFLAGMEY_PP_KEEP_COUNT %}<span class="uflagmey-pp-nojs"> {{ lang('UFLAGMEY_PP_ONLY_MARKED') }}</span>{% endif %}</dt>
+			{% if UFLAGMEY_PP_MARKED_INACTIVE and not S_UFLAGMEY_PP_KEEP_COUNT %}<dd class="uflagmey-pp-marked-inactive">{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
+			<dd class="uflagmey-pp-marked-list">{% for topic in UFLAGMEY_PP_MARKED %}{% if not loop.first %}<br>{% endif %}{% if topic.S_HIDDEN %}{{ lang('UFLAGMEY_PP_MARKED_TOPIC_ID', topic.ID) }}{% else %}<a href="{{ topic.U_VIEW }}">{{ topic.TITLE }}</a> (ID {{ topic.ID }}){% endif %}{% else %}{{ lang('UFLAGMEY_PP_MARKED_NONE') }}{% endfor %}</dd>
 		</dl>
 		{% endif %}
 		<dl>
@@ -64,8 +55,8 @@
 			<dd><label><input type="radio" class="radio" name="uflagmey_pp_keep_first" value="1"{% if S_UFLAGMEY_PP_KEEP_FIRST %} id="uflagmey_pp_keep_first" checked{% endif %}> {{ lang('YES') }}</label>
 				<label><input type="radio" class="radio" name="uflagmey_pp_keep_first" value="0"{% if not S_UFLAGMEY_PP_KEEP_FIRST %} id="uflagmey_pp_keep_first" checked{% endif %}> {{ lang('NO') }}</label></dd>
 		</dl>
-		<dl>
-			<dt><label for="uflagmey_pp_skip_sticky">{{ lang('UFLAGMEY_PP_SKIP_STICKY') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_SKIP_STICKY_EXPLAIN') }}</span></dt>
+		<dl id="uflagmey_pp_skip_sticky_row"{% if S_UFLAGMEY_PP_KEEP_COUNT %} data-uflagmey-pp-variants="{{ UFLAGMEY_PP_FOR_SKIP_STICKY }}"{% endif %}>
+			<dt><label for="uflagmey_pp_skip_sticky">{{ lang('UFLAGMEY_PP_SKIP_STICKY') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_SKIP_STICKY_EXPLAIN') }}</span>{% if S_UFLAGMEY_PP_KEEP_COUNT %}<span class="uflagmey-pp-nojs"> {{ lang('UFLAGMEY_PP_ONLY_VARIANT_1') }}</span>{% endif %}</dt>
 			<dd><label><input type="radio" class="radio" name="uflagmey_pp_skip_sticky" value="1"{% if S_UFLAGMEY_PP_SKIP_STICKY %} id="uflagmey_pp_skip_sticky" checked{% endif %}> {{ lang('YES') }}</label>
 				<label><input type="radio" class="radio" name="uflagmey_pp_skip_sticky" value="0"{% if not S_UFLAGMEY_PP_SKIP_STICKY %} id="uflagmey_pp_skip_sticky" checked{% endif %}> {{ lang('NO') }}</label></dd>
 		</dl>
@@ -74,3 +65,18 @@
 			<dd><label><input type="radio" class="radio" name="uflagmey_pp_count_sync" value="1"{% if S_UFLAGMEY_PP_COUNT_SYNC %} id="uflagmey_pp_count_sync" checked{% endif %}> {{ lang('YES') }}</label>
 				<label><input type="radio" class="radio" name="uflagmey_pp_count_sync" value="0"{% if not S_UFLAGMEY_PP_COUNT_SYNC %} id="uflagmey_pp_count_sync" checked{% endif %}> {{ lang('NO') }}</label></dd>
 		</dl>
+		{% if U_UFLAGMEY_PP_PREVIEW %}
+		<dl id="uflagmey_pp_preview">
+			<dt><label>2. {{ lang('UFLAGMEY_PP_PREVIEW') }}</label><br><span>{{ lang('UFLAGMEY_PP_PREVIEW_EXPLAIN') }}</span></dt>
+			<dd><a href="{{ U_UFLAGMEY_PP_PREVIEW }}" class="button2" id="uflagmey_pp_preview_button">{{ lang('UFLAGMEY_PP_PREVIEW_BUTTON') }}</a>
+				<span id="uflagmey_pp_preview_result" style="display: {% if UFLAGMEY_PP_PREVIEW_RESULT %}block{% else %}none{% endif %}; margin-top: 0.8em;"{% if not UFLAGMEY_PP_PREVIEW_RESULT %} hidden{% endif %}>{{ UFLAGMEY_PP_PREVIEW_RESULT }}</span></dd>
+		</dl>
+		{% INCLUDEJS '@uflagmey_postprune/uflagmey_pp_preview.js' %}
+		{% endif %}
+		<dl id="uflagmey_pp_mode_row">
+			<dt><label for="uflagmey_pp_mode">{% if S_UFLAGMEY_PP_KEEP_COUNT %}{% if U_UFLAGMEY_PP_PREVIEW %}3{% else %}2{% endif %}. {{ lang('UFLAGMEY_PP_ENABLE') }}{% else %}{{ lang('UFLAGMEY_PP_ENABLE') ~ lang('COLON') }}{% endif %}</label><br><span>{{ lang('UFLAGMEY_PP_MODE_EXPLAIN') }}</span></dt>
+			<dd><label><input type="radio" class="radio" name="uflagmey_pp_mode" value="0"{% if UFLAGMEY_PP_MODE == 0 %} id="uflagmey_pp_mode" checked{% endif %}> {{ lang('UFLAGMEY_PP_MODE_OFF') }}</label>
+				<label><input type="radio" class="radio" name="uflagmey_pp_mode" value="1"{% if UFLAGMEY_PP_MODE == 1 %} id="uflagmey_pp_mode" checked{% endif %}> {{ lang('UFLAGMEY_PP_MODE_DRYRUN') }}</label>
+				<label><input type="radio" class="radio" name="uflagmey_pp_mode" value="2"{% if UFLAGMEY_PP_MODE == 2 %} id="uflagmey_pp_mode" checked{% endif %}> {{ lang('UFLAGMEY_PP_MODE_ACTIVE') }}</label></dd>
+		</dl>
+		{% if S_UFLAGMEY_PP_KEEP_COUNT %}{% INCLUDEJS '@uflagmey_postprune/uflagmey_pp_form.js' %}{% endif %}

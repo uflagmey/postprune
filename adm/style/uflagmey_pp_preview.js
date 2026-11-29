@@ -1,5 +1,5 @@
 /**
- * Post Prune: "Calculate dry run now" in ACP > Forums > Edit forum.
+ * Post Prune: "Calculate preview" in ACP > Forums > Edit forum.
  * With JavaScript the button sends the values currently in the block's fields
  * (POST, AJAX); the server checks them with the same rules as saving and counts
  * with them. The forum form with its unsaved changes stays as it is.
@@ -8,8 +8,9 @@
 (function($) {
 	'use strict';
 
-	// Field names only; every rule is checked on the server.
-	var fields = ['uflagmey_pp_scope', 'uflagmey_pp_rule', 'uflagmey_pp_days', 'uflagmey_pp_keep_count', 'uflagmey_pp_keep_first', 'uflagmey_pp_skip_sticky'];
+	// Field names only; every rule is checked on the server. rc2: the choice uflagmey_pp_variant stands for
+	// scope and rule (the form has no scope/rule fields any more; with no choice made, nothing is sent for them).
+	var fields = ['uflagmey_pp_variant', 'uflagmey_pp_days', 'uflagmey_pp_keep_count', 'uflagmey_pp_keep_first', 'uflagmey_pp_skip_sticky'];
 
 	function show(html) {
 		$('#uflagmey_pp_preview_result').html(html).prop('hidden', false).css('display', 'block');
