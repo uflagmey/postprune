@@ -84,9 +84,9 @@ Nach dem Zurückspielen eines Datenbank-Backups immer den Cache leeren (ACP → 
 
 ### Einstellungen pro Forum
 
-ACP → **Foren** → beim Forum auf **„Ändern“** (grünes Zahnrad) klicken, Block **„Beitrags-Pruning (einzelne Beiträge)“** direkt unter den Pruning-Einstellungen. Der Block erscheint nur bei normalen Foren (nicht bei Kategorien oder Links). Kategorien und Link-Foren werden vom Cron auch dann ignoriert, wenn dort Werte gespeichert sind.
+ACP → **Foren** → beim Forum auf **„Ändern“** (grünes Zahnrad) klicken, Block **„Beitrags-Pruning (einzelne Beiträge)“** direkt unter den Pruning-Einstellungen. Mit JavaScript erscheint der Block nur bei normalen Foren. Ohne JavaScript zeigt phpBB im Formular die Einstellungen aller Forumstypen, der Block ist dann auch bei Kategorien und Links zu sehen; dort wirkt er nicht: Beim Speichern einer Kategorie oder eines Links wird der Betrieb auf **Aus** gestellt, und der Cron ignoriert Kategorien und Link-Foren auch dann, wenn dort Werte gespeichert sind.
 
-Oben im Block steht die Zeile **„Gespeichert für „<Forum>“: …“** mit dem Stand aus der Datenbank, z. B. „Trockenlauf · Nur markierte Themen (1) · 30 Tage · ersten Beitrag behalten“. Darunter folgen drei Schritte: **1. Was soll gekürzt werden?**, **2. Vorschau** und **3. Betrieb**. Mit JavaScript zeigt der Block nur die Felder, die zur Auswahl in Schritt 1 gehören; ausgeblendete Felder behalten ihren Wert. Ohne JavaScript sind alle Felder sichtbar, jeweils mit dem Hinweis, wann sie gelten.
+Oben im Block steht die Zeile **„Gespeichert für „<Forum>“: …“** mit dem Stand aus der Datenbank, z. B. „Trockenlauf · Nur markierte Themen (1) · 30 Tage · ersten Beitrag behalten“. Darunter folgen drei Schritte: **1. Was soll gekürzt werden?**, **2. Vorschau** und **3. Betrieb**. Mit JavaScript zeigt der Block nur die Felder, die zur Auswahl in Schritt 1 gehören; ausgeblendete Felder behalten ihren Wert. Ohne JavaScript sind alle Felder sichtbar, jeweils mit dem Hinweis, wann sie gelten; das Tage-Feld heißt dann „Alter der Beiträge“ und erklärt beide Bedeutungen („Löschen nach“ und „Mindestalter“).
 
 **1. Was soll gekürzt werden?**
 
@@ -125,7 +125,7 @@ Oft soll nicht ein ganzes Forum gekürzt werden, sondern nur ein **Sammelthema**
 1. **Backup** von Datenbank und `files/`.
 2. **Thema markieren:** Das Thema „Witze-Sammlung“ öffnen. Unten im Menü **Schnellmoderation** „**Automatisch kürzen: einschalten**“ wählen und bestätigen. Der Eintrag ist nur für Administratoren mit dem Recht *Kann Foren verwalten* sichtbar. Die Markierung wird im Administrations-Protokoll vermerkt.
 3. **Forum einstellen:** ACP → Foren → beim Forum „Plauderecke“ auf „Ändern“ klicken, Block „Beitrags-Pruning“:
-   - 1. Was soll gekürzt werden?: **Nur markierte Themen: alte Beiträge löschen**. Die Liste „Markierte Themen“ zeigt jetzt die Witze-Sammlung.
+   - Unter „1. Was soll gekürzt werden?“: **Nur markierte Themen: alte Beiträge löschen**. Die Liste „Markierte Themen“ zeigt jetzt die Witze-Sammlung.
    - Löschen nach: **30** Tagen.
    - Ersten Beitrag eines Themas behalten: **Ja**. Das Thema bleibt bestehen, nur alte Antworten verschwinden.
    - 3. Betrieb: **Trockenlauf**, dann „Absenden“.
@@ -139,7 +139,7 @@ Markierung entfernen: an derselben Stelle „Automatisch kürzen: ausschalten“
 Statt nach Alter lässt sich ein Sammelthema auch auf eine feste Länge begrenzen. Beispiel: In der Witze-Sammlung sollen die **neuesten 100 Beiträge** stehen bleiben, dazu der Startbeitrag; ältere Beiträge werden gelöscht, sobald sie älter als **30 Tage** sind.
 
 1. **Backup**, Thema markieren wie oben (Schritte 1 und 2).
-2. **Forum einstellen:** 1. Was soll gekürzt werden?: **Nur markierte Themen: die neuesten Beiträge behalten**, Behalten **100** Beiträge, Mindestalter **30** Tage (wer ältere Beiträge schneller loswerden will, setzt es herab, z. B. auf 1 – **⚠ dann schützt es nur noch einen Tag lang:** Wer X kurze Antworten schreibt, verdrängt schon am nächsten Tag alle älteren Beiträge des Themas), Ersten Beitrag eines Themas behalten **Ja**, 3. Betrieb **Trockenlauf**.
+2. **Forum einstellen:** unter „1. Was soll gekürzt werden?“ **Nur markierte Themen: die neuesten Beiträge behalten**, Behalten **100** Beiträge, Mindestalter **30** Tage (wer ältere Beiträge schneller loswerden will, setzt es herab, z. B. auf 1 – **⚠ dann schützt es nur noch einen Tag lang:** Wer X kurze Antworten schreibt, verdrängt schon am nächsten Tag alle älteren Beiträge des Themas), Ersten Beitrag eines Themas behalten **Ja**, 3. Betrieb **Trockenlauf**.
 3. **Sofort prüfen, schon vor dem Speichern:** „Vorschau berechnen“ zeigt z. B. „Gekürzt wird das markierte Thema. Je Thema bleiben die neuesten 100 Beiträge. Die übrigen Beiträge werden gelöscht, sobald sie älter als 30 Tage sind. Der erste Beitrag jedes Themas bleibt zusätzlich stehen.“, darunter „→ 340 Beiträge würden gelöscht (ältester vom …, jüngster zu löschender vom …) – mit den Werten im Formular, noch nicht gespeichert“ und zum Schluss „Im Trockenlauf schreibt der nächste Lauf nur ins Protokoll, gelöscht wird nichts.“ Andere Werte (z. B. 50 oder 7 Tage) lassen sich so direkt vergleichen. Dann „Absenden“. Die Zeile oben im Block zeigt danach „Gespeichert für „Plauderecke“: Trockenlauf · Nur markierte Themen (1) · neueste 100 je Thema behalten, ältere nach 30 Tagen löschen · ersten Beitrag behalten“. Nach dem nächsten Cron-Lauf steht dieselbe Zahl im Administrations-Protokoll („… (neueste 100 je Thema behalten, ältere nach 30 Tag(en) löschen)“).
 4. **Betrieb „Aktiv“.** Besucher sehen im Thema „In diesem Thema bleiben die neuesten 100 Beiträge erhalten, sowie der erste Beitrag. Ältere Beiträge werden gelöscht, sobald sie älter als 30 Tage sind.“
 
@@ -177,7 +177,7 @@ Gezählt werden nur **freigegebene** Beiträge (ohne Startbeitrag). Ein Thema mi
 
 - Der Cron-Task `uflagmey.postprune.cron.task.prune` läuft standardmäßig einmal täglich (`uflagmey_pp_gc`, 86400 Sekunden).
 - Pro Lauf werden über alle Foren höchstens **200 Beiträge** gelöscht (`uflagmey_pp_batch`), damit es auf Shared Hosting keine Timeouts gibt. Ist mehr zu tun, läuft der Task bei den nächsten Seitenaufrufen weiter, bis der Rückstand abgearbeitet ist. Trockenlauf-Foren zählen dabei nicht mit und werden einmal pro Zyklus protokolliert, auch mit 0 Kandidaten.
-- Bei „Nach Anzahl“ arbeitet der Lauf die markierten Themen **nacheinander** ab und merkt sich, bei welchem Thema er aufgehört hat (`uflagmey_pp_cursor`); der nächste Lauf macht dort weiter, nach dem letzten Thema beginnt der nächste Zyklus wieder vorn. Nach einem Datenbankfehler beginnt der nächste Zyklus ebenfalls wieder vorn. So bleibt auch ein Forum mit Tausenden markierten Themen schnell.
+- Beim Behalten der neuesten Beiträge arbeitet der Lauf die markierten Themen **nacheinander** ab und merkt sich, bei welchem Thema er aufgehört hat (`uflagmey_pp_cursor`); der nächste Lauf macht dort weiter, nach dem letzten Thema beginnt der nächste Zyklus wieder vorn. Nach einem Datenbankfehler beginnt der nächste Zyklus ebenfalls wieder vorn. So bleibt auch ein Forum mit Tausenden markierten Themen schnell.
 - **Der phpBB-Cron hängt an Seitenaufrufen.** Ohne Besucher läuft nichts.
 - **⚠ System-Cron:** Die Option „Wiederkehrende Aufgaben über Cron-Job des Betriebssystems ausführen“ nur einschalten, wenn ein Server-Cronjob **alle** Aufgaben ausführt, also `php bin/phpbbcli.php cron:run` **ohne** Task-Namen alle paar Minuten (z. B. alle 5). Ein Cronjob nur für Post Prune legt den Rest des Boards lahm (E-Mail-Versand, Benachrichtigungen usw.), siehe Stolperstein 12.
 - Sofort auslösen und Web-Cron: siehe „Vorschau / manuell auslösen“.
@@ -274,9 +274,9 @@ After restoring a database backup always purge the cache (ACP → General → �
 
 ### Settings per forum
 
-ACP → **Forums** → click **“Edit”** (green cog) at the forum, block **“Post pruning (individual posts)”** right below the prune settings. It is shown for normal forums only (not for categories or links). The cron ignores categories and link forums even if values are stored there.
+ACP → **Forums** → click **“Edit”** (green cog) at the forum, block **“Post pruning (individual posts)”** right below the prune settings. With JavaScript the block is shown for normal forums only. Without JavaScript phpBB shows the settings of every forum type in the form, so the block is visible for categories and links too; it has no effect there: saving a category or a link sets its mode to **Off**, and the cron ignores categories and link forums even if values are stored there.
 
-At the top of the block is the line **“Saved for “<forum>”: …”** with the state in the database, e.g. “Dry run · Marked topics only (1) · 30 days · keep first post”. Three steps follow: **1. What should be pruned?**, **2. Preview** and **3. Mode**. With JavaScript the block only shows the fields that belong to the choice in step 1; hidden fields keep their value. Without JavaScript every field is shown, each with a note saying when it applies.
+At the top of the block is the line **“Saved for “<forum>”: …”** with the state in the database, e.g. “Dry run · Marked topics only (1) · 30 days · keep first post”. Three steps follow: **1. What should be pruned?**, **2. Preview** and **3. Mode**. With JavaScript the block only shows the fields that belong to the choice in step 1; hidden fields keep their value. Without JavaScript every field is shown, each with a note saying when it applies; the days field is then called “Post age” and explains both meanings (“Delete after” and “Minimum age”).
 
 **1. What should be pruned?**
 
@@ -315,7 +315,7 @@ Often not a whole forum should be pruned, but only one **collection topic** in i
 1. **Backup** of database and `files/`.
 2. **Mark the topic:** open the topic “Joke collection”. In the **Quick-mod tools** menu at the bottom choose “**Prune automatically: switch on**” and confirm. The entry is only visible to administrators with the permission *Can manage forums*. The mark is recorded in the admin log.
 3. **Set up the forum:** ACP → Forums → click “Edit” at the forum “Chit-chat”, block “Post pruning”:
-   - 1. What should be pruned?: **Marked topics only: delete old posts**. The list “Marked topics” now shows the Joke collection.
+   - Under “1. What should be pruned?”: **Marked topics only: delete old posts**. The list “Marked topics” now shows the Joke collection.
    - Delete after: **30** days.
    - Keep first post of each topic: **Yes**. The topic stays, only old replies go.
    - 3. Mode: **Dry run**, then “Submit”.
@@ -329,7 +329,7 @@ Removing the mark: same place, “Prune automatically: switch off”. If no topi
 Instead of by age, a collection topic can also be kept at a fixed length. Example: the Joke collection should keep its **newest 100 posts** plus the first post; older posts are deleted once they are older than **30 days**.
 
 1. **Backup**, mark the topic as above (steps 1 and 2).
-2. **Set up the forum:** 1. What should be pruned?: **Marked topics only: keep the newest posts**, Keep **100** posts, Minimum age **30** days (to get rid of older posts faster, lower it, e.g. to 1 – **⚠ it then protects for one day only:** whoever writes X short replies pushes out all older posts of the topic as early as the next day), keep first post of each topic **Yes**, 3. Mode **Dry run**.
+2. **Set up the forum:** under “1. What should be pruned?” **Marked topics only: keep the newest posts**, Keep **100** posts, Minimum age **30** days (to get rid of older posts faster, lower it, e.g. to 1 – **⚠ it then protects for one day only:** whoever writes X short replies pushes out all older posts of the topic as early as the next day), keep first post of each topic **Yes**, 3. Mode **Dry run**.
 3. **Check right away, even before saving:** “Calculate preview” shows e.g. “The marked topic is pruned. In each topic the newest 100 posts stay. The remaining posts are deleted once they are older than 30 days. The first post of each topic stays in addition.”, below it “→ 340 posts would be deleted (oldest: …, newest to be deleted: …) – with the values in the form, not saved yet” and at the end “In dry run mode the next run only writes to the log, nothing is deleted.” Other values (e.g. 50 or 7 days) can be compared directly this way. Then “Submit”. The line at the top of the block then shows “Saved for “Chit-chat”: Dry run · Marked topics only (1) · keep the newest 100 per topic, delete older ones after 30 days · keep first post”. After the next cron run the admin log shows the same number (“… (keeping the newest 100 per topic, deleting older ones after 30 day(s))”).
 4. **Mode “Active”.** Visitors see “The newest 100 posts in this topic are kept, as well as the first post. Older posts are deleted once they are older than 30 days.” in the topic.
 
@@ -367,7 +367,7 @@ Only **approved** posts count (not the first post). A topic with **fewer than 10
 
 - The cron task `uflagmey.postprune.cron.task.prune` runs once a day by default (`uflagmey_pp_gc`, 86400 seconds).
 - Each run deletes at most **200 posts** across all forums (`uflagmey_pp_batch`) to avoid timeouts on shared hosting. If there is more to do, the task continues on the next page requests until the backlog is gone. Dry-run forums do not count towards that limit and are logged once per cycle, even with 0 candidates.
-- Under “By number” a run works through the marked topics **one after the other** and remembers where it stopped (`uflagmey_pp_cursor`); the next run continues there, after the last topic the next cycle starts at the beginning again. After a database error the next cycle starts at the beginning as well. This keeps even a forum with thousands of marked topics fast.
+- When keeping the newest posts, a run works through the marked topics **one after the other** and remembers where it stopped (`uflagmey_pp_cursor`); the next run continues there, after the last topic the next cycle starts at the beginning again. After a database error the next cycle starts at the beginning as well. This keeps even a forum with thousands of marked topics fast.
 - **phpBB's cron is triggered by page requests.** No visitors, no run.
 - **⚠ System cron:** only enable “Run periodic tasks from operating system cron” if a server cron job runs **all** tasks, i.e. `php bin/phpbbcli.php cron:run` **without** a task name every few minutes (e.g. every 5). A cron job for Post Prune only brings the rest of the board to a halt (e-mails, notifications etc.), see pitfall 12.
 - Running it right away and web cron: see “Preview / running it by hand”.
