@@ -26,7 +26,14 @@
 				<option value="2"{% if UFLAGMEY_PP_MODE == 2 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_MODE_ACTIVE') }}</option>
 			</select></dd>
 		</dl>
-		{% if S_UFLAGMEY_PP_TOPIC_SCOPE %}
+		{% if S_UFLAGMEY_PP_KEEP_COUNT %}
+		<dl id="uflagmey_pp_variant">
+			<dt><label for="uflagmey_pp_variant_{{ UFLAGMEY_PP_VARIANT ?: 1 }}">{{ lang('UFLAGMEY_PP_VARIANT') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_VARIANT_EXPLAIN') }}</span></dt>
+			{% if S_UFLAGMEY_PP_VARIANT_INVALID %}<dd><div class="errorbox" id="uflagmey_pp_variant_invalid"><p>{{ lang('UFLAGMEY_PP_VARIANT_INVALID') }}</p></div></dd>{% endif %}
+			<dd>{% for variant in UFLAGMEY_PP_VARIANTS %}<label><input type="radio" class="radio" name="uflagmey_pp_variant" id="uflagmey_pp_variant_{{ variant }}" value="{{ variant }}"{% if UFLAGMEY_PP_VARIANT == variant %} checked{% endif %}> {{ lang('UFLAGMEY_PP_VARIANT_' ~ variant) }}</label>{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
+			{% if UFLAGMEY_PP_MARKED_INACTIVE %}<dd class="uflagmey-pp-marked-inactive">{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
+		</dl>
+		{% elseif S_UFLAGMEY_PP_TOPIC_SCOPE %}
 		<dl>
 			<dt><label for="uflagmey_pp_scope">{{ lang('UFLAGMEY_PP_SCOPE') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_SCOPE_EXPLAIN') }}</span></dt>
 			<dd><select id="uflagmey_pp_scope" name="uflagmey_pp_scope">
@@ -34,19 +41,12 @@
 				<option value="1"{% if UFLAGMEY_PP_SCOPE == 1 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_SCOPE_MARKED') }}</option>
 			</select></dd>
 		</dl>
+		{% endif %}
+		{% if S_UFLAGMEY_PP_TOPIC_SCOPE %}
 		<dl id="uflagmey_pp_marked">
 			<dt><label>{{ lang('UFLAGMEY_PP_MARKED_TOPICS') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_MARKED_TOPICS_EXPLAIN') }}</span></dt>
-			{% if UFLAGMEY_PP_MARKED_INACTIVE %}<dd class="uflagmey-pp-marked-inactive">{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
+			{% if UFLAGMEY_PP_MARKED_INACTIVE and not S_UFLAGMEY_PP_KEEP_COUNT %}<dd class="uflagmey-pp-marked-inactive">{{ UFLAGMEY_PP_MARKED_INACTIVE }}</dd>{% endif %}
 			<dd class="uflagmey-pp-marked-list">{% for topic in UFLAGMEY_PP_MARKED %}{% if not loop.first %}<br>{% endif %}{% if topic.S_HIDDEN %}{{ lang('UFLAGMEY_PP_MARKED_TOPIC_ID', topic.ID) }}{% else %}<a href="{{ topic.U_VIEW }}">{{ topic.TITLE }}</a> (ID {{ topic.ID }}){% endif %}{% else %}{{ lang('UFLAGMEY_PP_MARKED_NONE') }}{% endfor %}</dd>
-		</dl>
-		{% endif %}
-		{% if S_UFLAGMEY_PP_KEEP_COUNT %}
-		<dl>
-			<dt><label for="uflagmey_pp_rule">{{ lang('UFLAGMEY_PP_RULE') ~ lang('COLON') }}</label><br><span>{{ lang('UFLAGMEY_PP_RULE_EXPLAIN') }}</span></dt>
-			<dd><select id="uflagmey_pp_rule" name="uflagmey_pp_rule">
-				<option value="0"{% if UFLAGMEY_PP_RULE == 0 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_RULE_AGE') }}</option>
-				<option value="1"{% if UFLAGMEY_PP_RULE == 1 %} selected{% endif %}>{{ lang('UFLAGMEY_PP_RULE_COUNT') }}</option>
-			</select></dd>
 		</dl>
 		{% endif %}
 		<dl>

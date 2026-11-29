@@ -50,6 +50,22 @@ class settings
 		'uflagmey_pp_skip_sticky',
 	];
 
+	/**
+	 * @var array The three variants of the ACP form (rc2) and the scope/rule each one stands for. The form field
+	 *			uflagmey_pp_variant is only another input for these two columns; nothing else is stored.
+	 */
+	const VARIANTS = [
+		1 => ['uflagmey_pp_scope' => query_builder::SCOPE_FORUM, 'uflagmey_pp_rule' => query_builder::RULE_AGE],
+		2 => ['uflagmey_pp_scope' => query_builder::SCOPE_MARKED, 'uflagmey_pp_rule' => query_builder::RULE_AGE],
+		3 => ['uflagmey_pp_scope' => query_builder::SCOPE_MARKED, 'uflagmey_pp_rule' => query_builder::RULE_COUNT],
+	];
+
+	/** @var array Settings that only apply to some variants (rc2): key => variants; all others apply to every variant */
+	const APPLIES = [
+		'uflagmey_pp_keep_count'	=> [3],
+		'uflagmey_pp_skip_sticky'	=> [1],
+	];
+
 	/** @var array Yes/no settings and the language key of their error */
 	const SWITCHES = [
 		'uflagmey_pp_keep_first'	=> 'UFLAGMEY_PP_ERR_KEEP_FIRST',
@@ -72,9 +88,51 @@ class settings
 	}
 
 	/**
+	 * Scope and rule of a variant of the ACP form (rc2).
+	 *
+	 * @param int $variant	posted_int() of the posted uflagmey_pp_variant
+	 * @return array|null	['uflagmey_pp_scope' => int, 'uflagmey_pp_rule' => int]; null for an unknown variant
+	 */
+	public static function variant_settings($variant)
+	{
+		return isset(self::VARIANTS[$variant]) ? self::VARIANTS[$variant] : null;
+	}
+
+	/**
+	 * The variant a stored scope/rule pair stands for (rc2), to preselect it in the form.
+	 *
+	 * @param array $forum	uflagmey_pp_scope and uflagmey_pp_rule (missing: default)
+	 * @return int	1, 2 or 3; 0 if the pair is no variant ("whole forum" + "count", unknown values)
+	 */
+	public static function variant(array $forum)
+	{
+		$pair = [
+			'uflagmey_pp_scope'	=> (int) ($forum['uflagmey_pp_scope'] ?? self::DEFAULTS['uflagmey_pp_scope']),
+			'uflagmey_pp_rule'	=> (int) ($forum['uflagmey_pp_rule'] ?? self::DEFAULTS['uflagmey_pp_rule']),
+		];
+		$variant = array_search($pair, self::VARIANTS, true);
+
+		return $variant === false ? 0 : (int) $variant;
+	}
+
+	/**
+	 * Does a setting apply to a variant (rc2)? Settings not in APPLIES apply to every variant.
+	 *
+	 * @param string	$key
+	 * @param int		$variant
+	 * @return bool
+	 */
+	public static function applies($key, $variant)
+	{
+		return !isset(self::APPLIES[$key]) || in_array((int) $variant, self::APPLIES[$key], true);
+	}
+
+	/**
 	 * Errors of a set of settings. Only the keys present are checked, so the
 	 * same rules apply to the complete forum data when saving and to the
 	 * preview values (stored settings overlaid with the form).
+	 * uflagmey_pp_variant (rc2) is only passed in when the posted variant is unknown: then exactly one
+	 * error for it and none for scope and rule, which keep their stored values.
 	 *
 	 * @param array $settings	uflagmey_pp_* => value
 	 * @return array	List of [language key, argument, …], empty if valid
@@ -85,6 +143,12 @@ class settings
 		$int = function ($key) use ($settings) {
 			return (int) $settings[$key];
 		};
+
+		if (array_key_exists('uflagmey_pp_variant', $settings) && self::variant_settings($int('uflagmey_pp_variant')) === null)
+		{
+			$errors[] = ['UFLAGMEY_PP_ERR_VARIANT'];
+			unset($settings['uflagmey_pp_scope'], $settings['uflagmey_pp_rule']);
+		}
 
 		if (array_key_exists('uflagmey_pp_mode', $settings)
 			&& !in_array($int('uflagmey_pp_mode'), [query_builder::MODE_OFF, query_builder::MODE_DRYRUN, query_builder::MODE_ACTIVE], true))

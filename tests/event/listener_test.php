@@ -283,4 +283,109 @@ class listener_test extends \PHPUnit\Framework\TestCase
 			$this->assertSame($errors, $this->validate($listener, $base + ['uflagmey_pp_keep_count' => $x]), "X = $x");
 		}
 	}
+
+	/**
+	 * rc2 (U-01): request_data + validate_data on one listener, as core calls them.
+	 *
+	 * @return array [forum_data, errors]
+	 */
+	protected function save(array $post, $action = 'edit', $schema = 3)
+	{
+		$listener = $this->listener($post, true, $schema);
+		$data = $this->request_data($listener, $action, $action === 'edit' ? ['forum_id' => 3] : ['parent_id' => 0]);
+
+		return [$data, $this->validate($listener, $data)];
+	}
+
+	protected function base_post()
+	{
+		return ['uflagmey_pp_mode' => '1', 'uflagmey_pp_days' => '30', 'uflagmey_pp_keep_count' => '100',
+			'uflagmey_pp_keep_first' => '1', 'uflagmey_pp_skip_sticky' => '1', 'uflagmey_pp_count_sync' => '0'];
+	}
+
+	public function test_variant_sets_scope_and_rule()
+	{
+		foreach ([1 => [0, 0], 2 => [1, 0], 3 => [1, 1]] as $variant => list($scope, $rule))
+		{
+			list($data, $errors) = $this->save(['uflagmey_pp_variant' => (string) $variant] + $this->base_post());
+			$this->assertSame([$scope, $rule], [$data['uflagmey_pp_scope'], $data['uflagmey_pp_rule']], "variant $variant");
+			$this->assertSame([], $errors);
+			$this->assertArrayNotHasKey('uflagmey_pp_variant', $data, 'the variant is no column');
+		}
+	}
+
+	public function test_variant_wins_over_posted_scope_and_rule()
+	{
+		list($data, $errors) = $this->save(['uflagmey_pp_variant' => '1', 'uflagmey_pp_scope' => '1', 'uflagmey_pp_rule' => '1'] + $this->base_post());
+		$this->assertSame([0, 0], [$data['uflagmey_pp_scope'], $data['uflagmey_pp_rule']]);
+		$this->assertSame([], $errors);
+	}
+
+	public function test_without_variant_scope_and_rule_as_in_rc1()
+	{
+		list($data, $errors) = $this->save(['uflagmey_pp_scope' => '1', 'uflagmey_pp_rule' => '1'] + $this->base_post());
+		$this->assertSame([1, 1], [$data['uflagmey_pp_scope'], $data['uflagmey_pp_rule']]);
+		$this->assertSame([], $errors);
+
+		list($data, $errors) = $this->save(['uflagmey_pp_scope' => '0', 'uflagmey_pp_rule' => '1'] + $this->base_post());
+		$this->assertSame(['UFLAGMEY_PP_ERR_RULE_SCOPE'], $errors, 'rc1 rule unchanged');
+	}
+
+	public function test_unknown_variant_one_error_scope_rule_stored()
+	{
+		foreach (['0', '4', '7.9', '', ['1']] as $value)
+		{
+			list($data, $errors) = $this->save(['uflagmey_pp_variant' => $value, 'uflagmey_pp_scope' => '0', 'uflagmey_pp_rule' => '0'] + $this->base_post());
+			$this->assertSame(['UFLAGMEY_PP_ERR_VARIANT'], $errors, 'variant ' . json_encode($value));
+			$this->assertSame([1, 0], [$data['uflagmey_pp_scope'], $data['uflagmey_pp_rule']], 'stored scope/rule, not the posted ones');
+			$this->assertArrayNotHasKey('uflagmey_pp_variant', $data);
+		}
+	}
+
+	public function test_unknown_variant_with_stored_whole_forum_count_no_follow_up()
+	{
+		$listener = $this->listener(['uflagmey_pp_variant' => '5'] + $this->base_post(), true, 3);
+		$this->db->sql_query('UPDATE phpbb_forums SET uflagmey_pp_scope = 0, uflagmey_pp_rule = 1 WHERE forum_id = 3');
+		$data = $this->request_data($listener, 'edit', ['forum_id' => 3]);
+		$this->assertSame(['UFLAGMEY_PP_ERR_VARIANT'], $this->validate($listener, $data));
+	}
+
+	public function test_variant_needs_schema_3()
+	{
+		list($data, $errors) = $this->save(['uflagmey_pp_variant' => '1'] + $this->base_post(), 'edit', 2);
+		$this->assertSame(1, $data['uflagmey_pp_scope'], 'schema 2: the variant is not read, stored scope stays');
+		$this->assertSame([], $errors);
+	}
+
+	/**
+	 * rc2 (U-02, E): a field that does not apply to the chosen variant never blocks saving.
+	 */
+	public function test_invalid_value_in_a_field_that_does_not_apply()
+	{
+		$listener = $this->listener(['uflagmey_pp_variant' => '1', 'uflagmey_pp_keep_count' => ''] + $this->base_post(), true, 3);
+		$this->db->sql_query('UPDATE phpbb_forums SET uflagmey_pp_keep_count = 250 WHERE forum_id = 3');
+		$data = $this->request_data($listener, 'edit', ['forum_id' => 3]);
+		$this->assertSame(250, $data['uflagmey_pp_keep_count'], 'stored value stays');
+		$this->assertSame([], $this->validate($listener, $data));
+
+		list($data, $errors) = $this->save(['uflagmey_pp_variant' => '2', 'uflagmey_pp_keep_count' => '7'] + $this->base_post());
+		$this->assertSame(7, $data['uflagmey_pp_keep_count'], 'a valid value is taken as posted');
+
+		list($data, $errors) = $this->save(['uflagmey_pp_variant' => '3', 'uflagmey_pp_skip_sticky' => '9'] + $this->base_post());
+		$this->assertSame([], $errors);
+		$this->assertSame(0, $data['uflagmey_pp_skip_sticky'], 'stored skip_sticky (0) stays');
+
+		list($data, $errors) = $this->save(['uflagmey_pp_variant' => '2', 'uflagmey_pp_keep_count' => '0'] + $this->base_post(), 'add');
+		$this->assertSame(100, $data['uflagmey_pp_keep_count'], 'new forum: default');
+		$this->assertSame([], $errors);
+	}
+
+	public function test_invalid_value_in_a_field_that_applies_is_an_error()
+	{
+		list(, $errors) = $this->save(['uflagmey_pp_variant' => '3', 'uflagmey_pp_keep_count' => '0'] + $this->base_post());
+		$this->assertSame(['UFLAGMEY_PP_ERR_KEEP_COUNT|1|65535'], $errors);
+
+		list(, $errors) = $this->save(['uflagmey_pp_keep_count' => '0', 'uflagmey_pp_rule' => '0'] + $this->base_post());
+		$this->assertSame(['UFLAGMEY_PP_ERR_KEEP_COUNT|1|65535'], $errors, 'without the variant (rc1 path) strict as in rc1');
+	}
 }

@@ -60,6 +60,9 @@ class listener implements EventSubscriberInterface
 	/** @var string Preview result for the form (request without JavaScript) */
 	protected $preview = '';
 
+	/** @var bool The forum form posted an unknown variant (rc2; set by request_data(), read by validate_data()) */
+	protected $invalid_variant = false;
+
 	/**
 	 * New arguments are optional and appended: after an upload over an active
 	 * older version, phpBB may still run the old container with the old arguments.
@@ -170,7 +173,13 @@ class listener implements EventSubscriberInterface
 		$forum_data = $event['forum_data'];
 		$edit = ($event['action'] === 'edit' && !empty($forum_data['forum_id']));
 
-		$forum_data = array_merge($forum_data, $this->posted_settings($this->settings(), $edit ? (int) $forum_data['forum_id'] : 0));
+		$posted = $this->posted_settings($this->settings(), $edit ? (int) $forum_data['forum_id'] : 0);
+
+		// rc2: an unknown variant is no column; it is remembered for validate_data() and never reaches core's UPDATE
+		$this->invalid_variant = array_key_exists('uflagmey_pp_variant', $posted);
+		unset($posted['uflagmey_pp_variant']);
+
+		$forum_data = array_merge($forum_data, $posted);
 
 		// rc1: a forum that becomes a category or a link is switched Off, so that turning it back
 		// into a post forum does not silently start deleting again with the old settings.
@@ -200,13 +209,41 @@ class listener implements EventSubscriberInterface
 		$data = [];
 		$stored = null;
 
+		// rc2: the variant of the form (settings::VARIANTS) stands for scope and rule and wins over posted
+		// scope/rule. Without it in the POST, scope and rule are read as in rc1.
+		$variant = $pair = null;
+		if ($this->keep_count() && isset($settings['uflagmey_pp_scope']) && $this->request->is_set_post('uflagmey_pp_variant'))
+		{
+			$variant = settings::posted_int($this->request->variable('uflagmey_pp_variant', ''));
+			$pair = settings::variant_settings($variant);
+		}
+
 		foreach ($settings as $key => $default)
 		{
-			if ($this->request->is_set_post($key))
+			if ($variant !== null && array_key_exists($key, settings::VARIANTS[1]))
 			{
-				$data[$key] = settings::posted_int($this->request->variable($key, ''));
+				if ($pair !== null)
+				{
+					$data[$key] = $pair[$key];
+					continue;
+				}
+				// unknown variant: scope and rule keep the stored value (default for a new forum), never the POST
 			}
-			else if (!$forum_id)
+			else if ($this->request->is_set_post($key))
+			{
+				$value = settings::posted_int($this->request->variable($key, ''));
+
+				// rc2: a field that does not apply to the chosen variant is hidden in the form and has no effect.
+				// An invalid value there must not block saving with an error the admin cannot see: it is dropped
+				// and the stored value (default for a new forum) stays. A valid value is taken as posted.
+				if ($variant === null || $pair === null || settings::applies($key, $variant) || !settings::errors([$key => $value]))
+				{
+					$data[$key] = $value;
+					continue;
+				}
+			}
+
+			if (!$forum_id)
 			{
 				$data[$key] = $default;
 			}
@@ -222,6 +259,11 @@ class listener implements EventSubscriberInterface
 					$data[$key] = (int) $stored[$key];
 				}
 			}
+		}
+
+		if ($variant !== null && $pair === null)
+		{
+			$data['uflagmey_pp_variant'] = settings::INVALID;
 		}
 
 		return $data;
@@ -285,7 +327,13 @@ class listener implements EventSubscriberInterface
 			return;
 		}
 
-		$event['errors'] = array_merge($event['errors'], $this->setting_errors(array_intersect_key($forum_data, $this->settings())));
+		$settings = array_intersect_key($forum_data, $this->settings());
+		if ($this->invalid_variant)
+		{
+			$settings['uflagmey_pp_variant'] = settings::INVALID;
+		}
+
+		$event['errors'] = array_merge($event['errors'], $this->setting_errors($settings));
 	}
 
 	/**
@@ -354,9 +402,15 @@ class listener implements EventSubscriberInterface
 
 		if ($this->keep_count())
 		{
+			// rc2: the warning is about the stored state ("whole forum" + "count" stored: nothing is deleted now),
+			// not about values redisplayed after a validation error
+			$stored = ($event['action'] === 'edit' && $event['forum_id']) ? $this->stored_settings((int) $event['forum_id']) : [];
+
 			$template_data = array_merge($template_data, [
 				'S_UFLAGMEY_PP_KEEP_COUNT'		=> true,
-				'UFLAGMEY_PP_RULE'				=> (int) $data['uflagmey_pp_rule'],
+				'UFLAGMEY_PP_VARIANT'			=> settings::variant($data),
+				'S_UFLAGMEY_PP_VARIANT_INVALID'	=> $stored && settings::variant($stored) === 0,
+				'UFLAGMEY_PP_VARIANTS'			=> array_keys(settings::VARIANTS),
 				'UFLAGMEY_PP_KEEP_COUNT'		=> (int) $data['uflagmey_pp_keep_count'],
 				'UFLAGMEY_PP_KEEP_COUNT_MIN'	=> query_builder::KEEP_COUNT_MIN,
 				'UFLAGMEY_PP_KEEP_COUNT_MAX'	=> query_builder::KEEP_COUNT_MAX,
